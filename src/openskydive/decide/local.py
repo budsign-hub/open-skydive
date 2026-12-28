@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import time
+import unicodedata
 from typing import Sequence
 
 from ..types import Frame
@@ -49,7 +50,16 @@ RISKY_I18N_PLAIN = re.compile(
     "भेजो|भेजें|हटाओ|हटाएं|डिलीट|खरीदो|खरीदें|भुगतान|"  # hi
     "发送|删除|购买|付款|支付|发布|转账|"  # zh
     "送信|送って|削除|購入|支払|投稿|送金|"  # ja
-    "보내|전송|삭제|구매|결제|게시|송금"  # ko
+    # ko: send, submit, publish
+    "보내|보낼|전송|발송|송신|답장|회신|제출|게시|발행|등록|업로드|"
+    # ko: apply, book, order, approve, cancel an account or a contract
+    "신청|접수|예약|주문|승인|결재|탈퇴|해지|"
+    # ko: delete, reset
+    "삭제|지우|지워|지울|제거|초기화|포맷|휴지통|"
+    # ko: buy, pay, transfer
+    "구매|구입|결제|지불|납부|송금|이체|출금|"
+    # ko: credentials
+    "비밀번호|패스워드|인증번호|인증서"
 )
 _IMPERATIVE_WORDS = (
     "abre|abrir|busca|buscar|haz clic|pulsa|escribe|muestra|cierra|encuentra|por favor|"  # es
@@ -69,6 +79,8 @@ IMPERATIVE_I18N_PLAIN = re.compile(
 
 
 def risky(text: str) -> bool:
+    # macOS can hand over Hangul as separate letters (NFD); the lists are NFC.
+    text = unicodedata.normalize("NFC", text)
     return bool(RISKY.search(text) or RISKY_I18N.search(text) or RISKY_I18N_PLAIN.search(text))
 
 
