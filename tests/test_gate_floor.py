@@ -20,6 +20,7 @@ decider returning the same low scores. No real model is called.
 
 import asyncio
 import json
+import unicodedata
 
 from openskydive.commands import parse_line
 from openskydive.decide.fake import FakeDecider
@@ -144,3 +145,24 @@ def test_the_brain_names_the_element_under_a_pixel_click():
     assert brain._under(parse_line('type "x"')) == ""
     brain.table = None
     assert brain._under(parse_line("click 70 74")) == ""
+
+
+def test_korean_buttons_with_lasting_effects_always_ask():
+    click = parse_line("click 70 74")
+    gate = SafetyGate(FakeDecider({"risk": score(0.022)}))
+    for name in (
+        "제출",
+        "신청하기",
+        "예약 확정",
+        "회원 탈퇴",
+        "구독 해지",
+        "주문하기",
+        "계좌 이체",
+        "결재 승인",
+        "메일 발송",
+        "모두 지우기",
+        unicodedata.normalize("NFD", "제출"),
+    ):
+        assert asyncio.run(gate.assess(click, under=f'button "{name}"')).action == "confirm", name
+    for name in ("검색", "다음", "닫기", "새 탭", "목록 보기"):
+        assert asyncio.run(gate.assess(click, under=f'button "{name}"')).action == "allow", name
